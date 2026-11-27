@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>k7 — Property & Unit Test Runner</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 28px;
+      background: #141615;
+      color: #d6dcd7;
+      font-family: 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: #7ef79c;
+      letter-spacing: 0.04em;
+    }
+    #summary {
+      margin-bottom: 18px;
+      color: #9ba59d;
+    }
+    .row {
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #1b1e1c;
+      border: 1px solid #2b302d;
+      border-left: 3px solid #6b726d;
+    }
+    .row.pass { border-left-color: #54e87c; }
+    .row.fail { border-left-color: #ff5c5c; }
+    .status {
+      display: inline-block;
+      min-width: 52px;
+      font-weight: 700;
+    }
+    .pass .status { color: #54e87c; }
+    .fail .status { color: #ff5c5c; }
+    .meta { color: #8c968e; margin-left: 8px; }
+    .err { color: #ff9c9c; margin-top: 6px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>K7 CODEC &amp; DSP TEST SUITE</h1>
+  <div id="summary">Running property-based and unit checks...</div>
+  <div id="results"></div>
+
+  <script type="module">
+    import { runAllTests } from './codec.test.js';
+
+    const summary = document.getElementById('summary');
+    const resultsEl = document.getElementById('results');
+
+    const t0 = performance.now();
+    const results = await runAllTests();
+    const dt = (performance.now() - t0).toFixed(1);
+
+    let passed = 0;
+    for (const r of results) {
+      if (r.ok) passed++;
+      const div = document.createElement('div');
+      div.className = `row ${r.ok ? 'pass' : 'fail'}`;
+      div.innerHTML = `
+        <span class="status">${r.ok ? 'PASS' : 'FAIL'}</span>
+        <span>${escapeHtml(r.name)}</span>
+        <span class="meta">(${r.runs} ${r.runs === 1 ? 'run' : 'runs'}${r.seed ? `, seed=${r.seed}` : ''})</span>
+        ${r.ok ? '' : `<div class="err">${escapeHtml(r.error)}${r.counterexample ? '\ncounterexample: ' + escapeHtml(r.counterexample.join(', ')) : ''}</div>`}
+      `;
+      resultsEl.appendChild(div);
+    }
+
+    summary.textContent = `${passed}/${results.length} suites passed in ${dt} ms`;
+    document.body.dataset.status = passed === results.length ? 'pass' : 'fail';
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+  </script>
+</body>
+</html>

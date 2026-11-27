@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K7-84 — Acoustic Cassette Data Modem</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phosphor="p31">
+  <main class="rack">
+    <header class="faceplate-bar">
+      <div class="brand">
+        <span class="model-badge">K7-84</span>
+        <span class="model-sub">ACOUSTIC CASSETTE DATA TERMINAL · KCS FSK + HAMMING(8,4) + AES-256</span>
+      </div>
+      <div class="bar-controls">
+        <button id="phosphorBtn" class="chip-btn" type="button" title="Toggle CRT phosphor color">CRT: P31 GREEN</button>
+        <a class="chip-btn" href="tests/run.html" target="_blank" rel="noopener">RUN PBT SUITE</a>
+      </div>
+    </header>
+
+    <section class="deck-bay">
+      <div class="cassette-module">
+        <div class="module-head">
+          <span>TAPE TRANSPORT</span>
+          <span class="led-group">
+            <span class="led" id="ledPower" data-on="true"><i></i>PWR</span>
+            <span class="led led-red" id="ledRec"><i></i>SYNTH</span>
+            <span class="led led-green" id="ledRun"><i></i>RUN</span>
+            <span class="led led-amber" id="ledLock"><i></i>LOCK</span>
+          </span>
+        </div>
+
+        <div class="cassette-well">
+          <div class="cassette-shell">
+            <div class="screw tl"></div>
+            <div class="screw tr"></div>
+            <div class="screw bl"></div>
+            <div class="screw br"></div>
+
+            <div class="cassette-label">
+              <div class="label-top">
+                <span class="tape-grade">TYPE II CHROME · 1200/2400 HZ</span>
+                <span class="tape-index" id="tapeMetaBadge">IDLE · 0 B</span>
+              </div>
+              <div class="label-title" id="cassetteTitleDisplay">UNTITLED DATA REEL</div>
+            </div>
+
+            <div class="cassette-window">
+              <div class="reel-wrap">
+                <div class="tape-pack" id="packLeft"></div>
+                <div class="reel" id="reelLeft">
+                  <div class="reel-hub"></div>
+                </div>
+              </div>
+              <div class="tape-bridge">
+                <div class="tape-scale"></div>
+                <div class="counter-box">
+                  <span class="counter-label">COUNTER</span>
+                  <span class="counter-digits" id="tapeCounter">0000</span>
+                </div>
+              </div>
+              <div class="reel-wrap">
+                <div class="tape-pack" id="packRight"></div>
+                <div class="reel" id="reelRight">
+                  <div class="reel-hub"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cassette-bridge-lip">
+              <span class="pinch-roller" id="pinchLeft"></span>
+              <span class="head-block" id="headBlock">R/W HEAD</span>
+              <span class="pinch-roller" id="pinchRight"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport-keys">
+          <button id="btnSynth" class="mech-key key-rec" type="button">
+            <span class="key-cap">REC / SYNTH</span>
+          </button>
+          <button id="btnPlay" class="mech-key" type="button" disabled>
+            <span class="key-cap">PLAY</span>
+          </button>
+          <button id="btnLoopback" class="mech-key" type="button" disabled>
+            <span class="key-cap">LOOPBACK</span>
+          </button>
+          <button id="btnMic" class="mech-key" type="button">
+            <span class="key-cap">MIC RX</span>
+          </button>
+          <button id="btnStop" class="mech-key" type="button">
+            <span class="key-cap">STOP</span>
+          </button>
+          <button id="btnRew" class="mech-key" type="button">
+            <span class="key-cap">REW</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="crt-module">
+        <div class="module-head">
+          <span>PHOSPHOR SIGNAL MONITOR</span>
+          <span id="crtStatusText" class="mono-dim">READY · STANDBY</span>
+        </div>
+
+        <div class="crt-bezel">
+          <canvas id="crtCanvas" width="640" height="250"></canvas>
+          <div class="crt-scanlines" aria-hidden="true"></div>
+        </div>
+
+        <div class="meters-row">
+          <div class="tone-bars">
+            <div class="tone-bar">
+              <span class="mono-dim">1200 HZ (0)</span>
+              <div class="bar-track"><div class="bar-fill" id="barF0"></div></div>
+            </div>
+            <div class="tone-bar">
+              <span class="mono-dim">2400 HZ (1)</span>
+              <div class="bar-track"><div class="bar-fill" id="barF1"></div></div>
+            </div>
+          </div>
+
+          <div class="vu-meter">
+            <div class="vu-scale">
+              <span class="vu-label">VU dB</span>
+              <div class="vu-arc"></div>
+              <div class="vu-needle" id="vuNeedle"></div>
+              <div class="vu-pivot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panels-grid">
+      <section class="panel" aria-labelledby="txTitle">
+        <div class="panel-header">
+          <h2 id="txTitle">TRANSMIT · WRITE TO TAPE</h2>
+          <div class="mode-switch">
+            <button type="button" class="tab-btn active" data-tx-mode="text">TEXT</button>
+            <button type="button" class="tab-btn" data-tx-mode="file">FILE</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>TAPE LABEL</span>
+            <input id="tapeTitleInput" type="text" maxlength="36" value="K7 SYSTEM TEST #01" placeholder="Label printed on cassette">
+          </label>
+          <label class="field field-sm">
+            <span>SAMPLE PRESET</span>
+            <select id="presetSelect">
+              <option value="">-- pick sample --</option>
+              <option value="boot">Boot Manifest (Text)</option>
+              <option value="secret">Dead Drop (AES-256)</option>
+              <option value="json">Sensor Config (JSON)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="txTextPanel">
+          <label class="field">
+            <span>PAYLOAD MESSAGE</span>
+            <textarea id="txTextInput" rows="5" placeholder="Type text, config, or keys to modulate into sound...">K7-84 TEST PACKET: 1984 cassette storage, upgraded with Hamming(8,4) SECDED and AES-256-GCM.</textarea>
+          </label>
+        </div>
+
+        <div id="txFilePanel" class="hidden">
+          <label class="dropzone" id="txFileDrop">
+            <input id="txFileInput" type="file">
+            <span id="txFileLabel">Drop any small file here or click to browse (best under 4 KB)</span>
+          </label>
+        </div>
+
+        <div class="field-grid-3">
+          <label class="field">
+            <span>BAUD RATE</span>
+            <select id="baudSelect">
+              <option value="300" selected>300 baud (KCS)</option>
+              <option value="600">600 baud (Fast)</option>
+              <option value="1200">1200 baud (Turbo)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>AES-256 PASSPHRASE</span>
+            <input id="txPassInput" type="password" placeholder="Optional encryption key">
+          </label>
+          <div class="field checks-box">
+            <span>PROTECTION</span>
+            <label class="check"><input id="fecToggle" type="checkbox" checked> Hamming(8,4) FEC</label>
+            <label class="check"><input id="zipToggle" type="checkbox" checked> Deflate Compress</label>
+          </div>
+        </div>
+
+        <details class="wear-lab">
+          <summary>TAPE WEAR SIMULATOR (NOISE &amp; DRIFT LAB)</summary>
+          <div class="wear-grid">
+            <label class="slider-field">
+              <span>Hiss <em id="valHiss">0%</em></span>
+              <input id="wearHiss" type="range" min="0" max="60" value="0">
+            </label>
+            <label class="slider-field">
+              <span>Dropouts <em id="valDrop">0%</em></span>
+              <input id="wearDropouts" type="range" min="0" max="80" value="0">
+            </label>
+            <label class="slider-field">
+              <span>Wow / Drift <em id="valDrift">0.0%</em></span>
+              <input id="wearDrift" type="range" min="0" max="25" value="0">
+            </label>
+          </div>
+        </details>
+
+        <div class="panel-footer">
+          <span id="txEstimate" class="mono-dim">Est. 0 B · 0.0s</span>
+          <div class="action-group">
+            <button id="btnExportWav" class="btn-secondary" type="button" disabled>EXPORT .WAV</button>
+            <button id="btnBuild" class="btn-primary" type="button">ENCODE TAPE</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="rxTitle">
+        <div class="panel-header">
+          <h2 id="rxTitle">RECEIVE · READ FROM TAPE</h2>
+          <span id="rxBadge" class="status-pill">IDLE</span>
+        </div>
+
+        <div class="rx-sources">
+          <label class="dropzone dropzone-compact" id="wavDrop">
+            <input id="wavFileInput" type="file" accept=".wav,audio/wav">
+            <span>LOAD .WAV RECORDING (DROP OR CLICK)</span>
+          </label>
+          <div class="mic-controls">
+            <button id="btnMicAction" class="btn-secondary" type="button">START MIC CAPTURE</button>
+            <button id="btnMicDecode" class="btn-primary" type="button" disabled>DECODE MIC BUFFER</button>
+          </div>
+        </div>
+
+        <div class="field-row field-row-rx">
+          <label class="field field-sm">
+            <span>RX BAUD</span>
+            <select id="rxBaudSelect">
+              <option value="auto" selected>Auto Detect</option>
+              <option value="300">300 baud</option>
+              <option value="600">600 baud</option>
+              <option value="1200">1200 baud</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>DECRYPT PASSPHRASE</span>
+            <div class="inline-unlock">
+              <input id="rxPassInput" type="password" placeholder="Passphrase (if encrypted)">
+              <button id="btnUnlock" class="btn-secondary" type="button" disabled>UNLOCK</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="rx-output-box">
+          <div class="rx-output-head">
+            <span>DECODED PAYLOAD</span>
+            <span id="rxTelemetry" class="mono-dim">No signal decoded yet</span>
+          </div>
+          <pre id="rxTextOut" class="rx-pre">(waiting for signal)</pre>
+          <div id="rxFileOut" class="rx-file hidden"></div>
+        </div>
+
+        <div class="diag-log" id="diagLog" aria-live="polite"></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
